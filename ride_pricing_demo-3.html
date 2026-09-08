@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fair Ride Pricing — Live Demo</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --border: #2a2e38;
+    --text: #e8eaed;
+    --muted: #9aa0ac;
+    --accent: #4f9dff;
+    --good: #35c98f;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 40px 20px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  p.sub { color: var(--muted); margin-top: 0; margin-bottom: 28px; font-size: 14px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 16px; }
+  label:first-child { margin-top: 0; }
+
+  input[type="number"], select {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0f1115;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+
+  button {
+    margin-top: 22px;
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .api-config {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 13px;
+  }
+  .api-config input {
+    flex: 1;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .api-config span { color: var(--muted); white-space: nowrap; }
+
+  .results { display: none; }
+  .results.visible { display: block; }
+
+  .price-compare {
+    display: flex;
+    gap: 16px;
+    margin-top: 4px;
+  }
+  .price-box {
+    flex: 1;
+    text-align: center;
+    padding: 20px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .price-box.ours { border-color: var(--good); background: rgba(53,201,143,0.08); }
+  .price-box.surge { border-color: var(--bad); background: rgba(255,107,107,0.08); }
+  .price-box .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .price-box .amount { font-size: 32px; font-weight: 700; margin-top: 6px; }
+  .price-box.ours .amount { color: var(--good); }
+  .price-box.surge .amount { color: var(--bad); }
+
+  .gap-banner {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 8px;
+    background: rgba(255,107,107,0.1);
+    border: 1px solid rgba(255,107,107,0.3);
+    text-align: center;
+    font-size: 14px;
+  }
+  .gap-banner b { color: var(--bad); }
+
+  .breakdown { margin-top: 20px; font-size: 13px; }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .breakdown-row:last-child { border-bottom: none; font-weight: 600; color: var(--text); }
+
+  .error {
+    display: none;
+    background: rgba(255,107,107,0.1);
+    border: 1px solid rgba(255,107,107,0.3);
+    color: var(--bad);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+  .error.visible { display: block; }
+
+  .loading { display: none; text-align: center; color: var(--muted); font-size: 13px; margin-top: 16px; }
+  .loading.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fair Ride Pricing</h1>
+  <p class="sub">Cost-based pricing (distance, traffic, weather) vs. demand-based surge — live comparison</p>
+
+  <div class="api-config">
+    <span>API URL:</span>
+    <input type="text" id="apiUrl" placeholder="http://localhost:8000" value="http://localhost:8000">
+  </div>
+
+  <div class="card">
+    <label for="distance">Distance (km)</label>
+    <input type="number" id="distance" value="8.5" step="0.1" min="0.1">
+
+    <div class="row">
+      <div>
+        <label for="weather">Weather</label>
+        <select id="weather">
+          <option value="clear">Clear</option>
+          <option value="light_rain">Light Rain</option>
+          <option value="moderate_rain">Moderate Rain</option>
+          <option value="heavy_rain">Heavy Rain</option>
+          <option value="snow">Snow</option>
+        </select>
+      </div>
+      <div>
+        <label for="traffic">Traffic level</label>
+        <select id="traffic">
+          <option value="light">Light</option>
+          <option value="moderate" selected>Moderate</option>
+          <option value="heavy">Heavy</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="submitBtn" onclick="getPrice()">Get Price</button>
+
+    <div class="loading" id="loading">Calculating price…</div>
+    <div class="error" id="error"></div>
+  </div>
+
+  <div class="results card" id="results">
+    <div class="price-compare">
+      <div class="price-box ours">
+        <div class="label">Our Fair Price</div>
+        <div class="amount" id="ourPrice">₹0</div>
+      </div>
+      <div class="price-box surge">
+        <div class="label">Old Surge Price</div>
+        <div class="amount" id="surgePrice">₹0</div>
+      </div>
+    </div>
+
+    <div class="gap-banner" id="gapBanner"></div>
+
+    <div class="breakdown" id="breakdown"></div>
+  </div>
+</div>
+
+<script>
+// Remember the last-used API URL in memory for this session
+let lastApiUrl = "";
+
+async function getPrice() {
+  const apiUrlInput = document.getElementById("apiUrl").value.trim();
+  const distance = parseFloat(document.getElementById("distance").value);
+  const weather = document.getElementById("weather").value;
+  const traffic = document.getElementById("traffic").value;
+
+  const btn = document.getElementById("submitBtn");
+  const loading = document.getElementById("loading");
+  const errorBox = document.getElementById("error");
+  const results = document.getElementById("results");
+
+  errorBox.classList.remove("visible");
+  results.classList.remove("visible");
+
+  if (!apiUrlInput) {
+    errorBox.textContent = "Enter your API URL above (the ngrok link printed when you ran uvicorn.run in Colab).";
+    errorBox.classList.add("visible");
+    return;
+  }
+  if (isNaN(distance) || distance <= 0) {
+    errorBox.textContent = "Enter a valid distance.";
+    errorBox.classList.add("visible");
+    return;
+  }
+
+  btn.disabled = true;
+  loading.classList.add("visible");
+
+  try {
+    const base = apiUrlInput.replace(/\/$/, "");
+    const resp = await fetch(`${base}/predict-price`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        distance_km: distance,
+        weather_level: weather,
+        traffic_level: traffic
+      })
+    });
+
+    if (!resp.ok) {
+      throw new Error(`Server responded with status ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    renderResults(data);
+  } catch (err) {
+    errorBox.textContent = `Couldn't reach the API: ${err.message}. Check the URL is correct and the Colab cell is still running.`;
+    errorBox.classList.add("visible");
+  } finally {
+    btn.disabled = false;
+    loading.classList.remove("visible");
+  }
+}
+
+function renderResults(data) {
+  document.getElementById("ourPrice").textContent = `₹${data.our_fair_price}`;
+  document.getElementById("surgePrice").textContent = `₹${data.old_surge_price}`;
+
+  const gapBanner = document.getElementById("gapBanner");
+  const pct = data.overcharge_avoided_pct;
+  if (pct > 0) {
+    gapBanner.innerHTML = `Old-style surge pricing would have charged <b>${pct}% more</b> for this ride.`;
+  } else {
+    gapBanner.innerHTML = `Prices are comparable for this ride (${pct}% difference).`;
+  }
+
+  const b = data.breakdown || {};
+  const breakdownEl = document.getElementById("breakdown");
+  breakdownEl.innerHTML = `
+    <div class="breakdown-row"><span>Base fare</span><span>₹${b.base_fare ?? "—"}</span></div>
+    <div class="breakdown-row"><span>Distance cost</span><span>₹${b.distance_cost ?? "—"}</span></div>
+    <div class="breakdown-row"><span>Traffic cost</span><span>₹${b.traffic_cost ?? "—"}</span></div>
+    <div class="breakdown-row"><span>Weather cost</span><span>₹${b.weather_cost ?? "—"}</span></div>
+    <div class="breakdown-row"><span>Total (our model)</span><span>₹${data.our_fair_price}</span></div>
+  `;
+
+  document.getElementById("results").classList.add("visible");
+}
+</script>
+</body>
+</html>

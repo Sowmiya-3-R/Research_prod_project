@@ -33,7 +33,7 @@ python3 app.py
 
 Once the server is running, open ride_pricing_demo-3.html in your web browser (or navigate to the local server URL printed in your terminal) to test live ride fare predictions.
 
-**📊 Input Parameters Considered**
+** Input Parameters Considered**
 
 Distance & Route: Base trip mileage and route structure.
 
@@ -41,7 +41,7 @@ Live Traffic: Real-time congestion multipliers affecting trip duration and fuel 
 
 Weather Severity: Adverse weather adjustments accounting for driver risk and travel delays.
 
-**🤝 Benefits**
+** Benefits**
 
 For Customers: Transparent, predictable pricing tied to tangible trip conditions rather than arbitrary demand spikes.
 
